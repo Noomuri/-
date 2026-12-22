@@ -9131,16 +9131,33 @@ var i;void 0!==document?((i=document.createElement("script")).setAttribute("type
 <script>
 (function(){
   function isFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement||document.mozFullScreenElement||document.msFullscreenElement);}
+  function fillGame(){
+    var fs = isFs();
+    var rt = (window.cr_getC2Runtime && cr_getC2Runtime()) || window.c2runtime || null;
+    if (rt) {
+      // 3 = Construct scale-outer: fill the screen instead of a centered box
+      rt.fullscreen_scaling = fs ? 3 : 0;
+      if (typeof rt.setSize === 'function') rt.setSize(window.innerWidth, window.innerHeight, true);
+    }
+    try { window.dispatchEvent(new Event('resize')); } catch (err) {}
+  }
   function update(){
     var btn=document.getElementById('customFsBtn');
     if(btn) btn.style.display=isFs()?'none':'block';
+    fillGame();
   }
   function toggle(e){
     if(e){ e.preventDefault(); e.stopPropagation(); }
     var el=document.documentElement;
     if(!isFs()){
+      var rt = (window.cr_getC2Runtime && cr_getC2Runtime()) || window.c2runtime || null;
+      if (rt) rt.fullscreen_scaling = 3;
       var req=el.requestFullscreen||el.webkitRequestFullscreen||el.mozRequestFullScreen||el.msRequestFullscreen;
-      if(req){ var p=req.call(el); if(p&&p.catch) p.catch(function(){}); }
+      if(req){
+        var p=req.call(el);
+        if(p&&p.then) p.then(function(){ fillGame(); setTimeout(fillGame, 50); setTimeout(fillGame, 250); });
+        if(p&&p.catch) p.catch(function(){});
+      }
     } else {
       var exit=document.exitFullscreen||document.webkitExitFullscreen||document.mozCancelFullScreen||document.msExitFullscreen;
       if(exit) exit.call(document);
